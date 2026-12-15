@@ -21,7 +21,7 @@ scripts/main.py
 ## 目錄結構
 
 ```
-.github/workflows/daily.yml   每日排程（cron 0 12 * * 1-5 = 台灣 20:00）
+.github/workflows/daily.yml   每日流程（由 cron-job.org 觸發，見下方「排程觸發」）
 scripts/                      抓取、儲存、比對、推送、主流程
 data/snapshots/<date>.json    每交易日完整快照（原始存檔）
 docs/index.html, app.js       GitHub Pages 儀表板
@@ -46,6 +46,19 @@ docs/history.json             時間序列（儀表板與長期趨勢用）
 4. **首次執行建立基準**
    - repo → Actions → 「00981A 每日持股追蹤」→ **Run workflow**（手動觸發 `workflow_dispatch`）。
    - 第一次會建立 baseline 快照並推送「初始建倉」訊息；隔日起回報每日變動。
+
+5. **排程觸發（cron-job.org）**
+   GitHub 內建排程（`schedule`）從 2026-08 底起常延遲十幾個小時，所以改由 [cron-job.org](https://cron-job.org)
+   準時呼叫 GitHub API 觸發 `workflow_dispatch`（不排隊、立即執行）。workflow 裡保留一條 schedule 當備援。
+   - **建 token**：GitHub → Settings → Developer settings → Fine-grained tokens，
+     Repository access 只選本 repo（可與 `tw-stock-vcp-scanner` 共用同一把），
+     權限只給 **Actions: Read and write**，期限 1 年。**到期前記得換新**，否則推播會停。
+   - **建 job**：Method `POST`，時區 `Asia/Taipei`，週一～五 17:00 / 17:30 / 18:00 / 18:30。
+     - URL：`https://api.github.com/repos/pcchou102/daily-routine/actions/workflows/daily.yml/dispatches`
+     - Headers：`Authorization: Bearer <token>`、`Accept: application/vnd.github+json`、
+       `X-GitHub-Api-Version: 2022-11-28`、`Content-Type: application/json`
+     - Body：`{"ref":"main"}`
+   - 成功回應為 **HTTP 204**。同一資料日已推過就會靜默，多次觸發不會重複推送。
 
 ## 本機執行
 
